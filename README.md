@@ -177,3 +177,7 @@ docker run -d --name personalkb \
 | 增量 | 项目协作 / 项目分享 / 点赞 / 用户搜索；成长体系（知识分 / 7 级 / 17 枚勋章）；演示账号可切换 | ✅ |
 
 更多设计细节（需求决策记录、数据模型、错误码约定、安全设计）见 [docs/DESIGN.md](docs/DESIGN.md)；服务端细节见 [server/README.md](server/README.md)。
+
+## 许可证
+
+本项目基于 [Apache License 2.0](LICENSE) 开源：可自由使用、修改、分发与商用，需保留许可证与版权声明。
