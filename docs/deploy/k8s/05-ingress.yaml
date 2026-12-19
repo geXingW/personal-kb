@@ -1,0 +1,35 @@
+# 【必改】host 替换为实际域名；集群需已安装 ingress-nginx
+#
+# 三条注解缺一不可：
+#   proxy-read/send-timeout —— MCP Streamable HTTP 是长连接（SSE 流式响应），
+#     nginx 默认 60s 超时会掐断 Agent 的长时间会话
+#   proxy-buffering off     —— SSE 流式响应被缓冲后客户端收不到中间事件
+#   proxy-body-size         —— 文档上传上限 10MB，默认 1m 会直接 413
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: personalkb
+  namespace: personalkb
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-body-size: "16m"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: kb.example.com        # ← 替换
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: personalkb
+                port:
+                  name: http
+  # TLS 按需启用（证书 Secret 需预先创建）：
+  # tls:
+  #   - hosts:
+  #       - kb.example.com
+  #     secretName: personalkb-tls

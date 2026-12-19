@@ -1,0 +1,1 @@
+import{c as e}from"./_plugin-vue_export-helper-Ba5IUrh5.js";function n(){return e.get("/stats/me").then(t=>t.data)}function r(t={}){return e.get("/stats/dashboard",{params:t}).then(a=>a.data)}function o(t={}){return e.get("/stats/hot-queries",{params:t}).then(a=>a.data)}export{n as a,r as b,o as g};

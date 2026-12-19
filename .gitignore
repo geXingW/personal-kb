@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+.idea/
+.vscode/
+# 镜像构建用的预下载模型（docs/scripts/fetch_model.py 生成；CI 配缓存，不进 git）
+build-assets/
+# 模型离线交接包（发给构建机用，属交付物不属于代码）
+personalkb-model-*.zip
+# 运行日志
+logs/

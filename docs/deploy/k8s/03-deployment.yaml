@@ -1,0 +1,79 @@
+# ⚠️ 两条硬性约束（违反会导致数据库损坏或服务不可用）：
+#   1. replicas 必须为 1 —— SQLite 单写者，多副本挂同一 PVC 并发写会损坏数据库
+#   2. strategy 必须 Recreate —— 默认 RollingUpdate 滚动更新期间新旧 Pod 同时
+#      挂载同一卷写库；Recreate 先杀旧再起新（升级有秒级停机，属预期）
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: personalkb
+  namespace: personalkb
+  labels:
+    app: personalkb
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: personalkb
+  template:
+    metadata:
+      labels:
+        app: personalkb
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000          # 使 PVC 挂载目录对 uid 1000 可写
+      containers:
+        - name: personalkb
+          # 【必改】替换为实际镜像仓库地址与版本
+          image: registry.example.com/personalkb/personalkb:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: personalkb-secret
+          # 可选配置（默认值见 docs/DEPLOY_K8S.md 配置表），按需解开注释：
+          # 注意 KB_HOST：镜像内已设 0.0.0.0（代码默认 127.0.0.1 只监听回环）。若换了启动方式
+          # 或基础镜像、没有继承这个值，必须在这里显式设回 "0.0.0.0"，否则探针不通、
+          # 且经域名访问 /mcp 会被 SDK 的 Host 校验拒绝（421）。
+          # env:
+          #   - name: KB_CORS_ORIGINS          # 仅独立前端域名跨域访问时需要；
+          #     value: "https://kb.example.com" # 前端由本服务托管（同源）时无需设置
+          #   - name: KB_JWT_EXPIRE_HOURS
+          #     value: "24"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          startupProbe:          # 覆盖首次启动建库 + 模型加载（CPU 数秒）
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24   # 最多等 120s
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: personalkb-data

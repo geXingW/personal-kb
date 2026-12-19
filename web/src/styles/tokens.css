@@ -1,0 +1,34 @@
+/* ============================================================
+   PersonalKB UI v2 · 设计令牌（绿色系，仅亮色主题）
+   500=#4C8130 交互主色·白字对比4.7:1；400=#589739 浅一档·装饰用
+   ============================================================ */
+:root {
+  /* 品牌色阶 */
+  --p50: #F7FAF5; --p100: #EBF3E7; --p200: #D0E2C8; --p300: #AFCDA0;
+  --p400: #589739; --p500: #4C8130; --p600: #43752A; --p700: #355C25;
+  /* 语义色 */
+  --success: #389E0D; --success-bg: #F0F9E8;
+  --warn: #D97706;   --warn-bg: #FEF6E7;
+  --danger: #DC2626; --danger-bg: #FEF0F0;
+  --info: #2563EB;   --info-bg: #EDF4FE;
+  --purple: #7C3AED; --purple-bg: #F4F0FE;
+  /* 中性色（亮色） */
+  --bg: #F5F7F4; --bg-deep: #EEF1EC;
+  --card: #FFFFFF; --card-hover: #FDFEFC;
+  --sidebar: #FBFCFA; --topbar: rgba(255, 255, 255, .86);
+  --ink: #1B221C; --ink-2: #3D463E; --muted: #707B6F; --faint: #9CA69A;
+  --line: #E4E8E1; --line-strong: #D3D9CF;
+  --fill: #F0F3EE; --fill-hover: #E7EBE3;
+  /* 图表 */
+  --chart-grid: #EDF0EA;
+  /* 令牌 */
+  --radius-s: 6px; --radius: 8px; --radius-l: 12px;
+  --shadow-1: 0 1px 2px rgba(23, 32, 22, .05);
+  --shadow-2: 0 4px 16px rgba(23, 32, 22, .08);
+  --shadow-3: 0 12px 40px rgba(23, 32, 22, .16);
+  --mono: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  /* 品牌色直引（供 JS 图表/antd token 复用） */
+  --brand-primary: #4C8130;
+  --brand-accent: #589739;
+}

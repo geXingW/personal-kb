@@ -1,0 +1,30 @@
+# torch（sentence-transformers 的隐式依赖）必须用 +cpu 构建：主源（PyPI 及国内
+# 镜像）只有 CUDA 完整版（wheel 539MB，安装体积 +4GB），+cpu 构建只在 pytorch 官方源。
+#
+# ⚠️ 故意不用 --extra-index-url download.pytorch.org：pip 对两个源都有的同名同版本
+# 包没有源优先级，会把 numpy/sympy/jinja2/networkx/fsspec/typing-extensions 这些
+# 通用依赖也解析到该域名——该域名在部分网络环境下极慢（实测有环境仅 ~15kB/s，
+# jinja2 这样的小包都会 ReadTimeout）。官方源的全部 wheel 实际托管在 R2 CDN（download-r2.pytorch.org，
+# 实测 5MB/s+），故按 python 版本/平台直接 pin R2 wheel 完整 URL + sha256：全程不向
+# download.pytorch.org 发任何请求，其余依赖全部走安装方配置的主源，
+# 且不受安装方 index 配置影响——不用仓库 Dockerfile 的构建系统装本文件同样生效。
+# 升级 torch：到 https://download.pytorch.org/whl/cpu/torch/ 查新版本，同步替换下方
+# 全部 URL 与哈希（文件名含 python 版本与平台，哪个环境漏改哪个环境装不上，属预期报错）。
+# macOS 未覆盖，需要时按上方索引页手动装 +cpu 版。
+torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp311-cp311-manylinux_2_28_x86_64.whl#sha256=cee15855a32ad89a9bb27b8a9d6e07a859dcd2e11ed1b5561f3d6206e31a103b ; python_version == "3.11" and sys_platform == "linux" and platform_machine == "x86_64"
+torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3 ; python_version == "3.12" and sys_platform == "linux" and platform_machine == "x86_64"
+torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp311-cp311-win_amd64.whl#sha256=773a685c0210c9c29e0ff4b6bc7f5ff98d3f7fa5853d62770c83babd75adf8c4 ; python_version == "3.11" and sys_platform == "win32" and platform_machine == "AMD64"
+torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-win_amd64.whl#sha256=5af9fb357790db09e62484b12032304f046c22c4b1895ca88c4cf5987ea369ca ; python_version == "3.12" and sys_platform == "win32" and platform_machine == "AMD64"
+
+fastapi>=0.118,<1
+uvicorn[standard]>=0.30
+httpx>=0.28,<1
+sqlmodel>=0.0.22
+bcrypt>=4.1,<5
+PyJWT>=2.9,<3
+python-multipart>=0.0.34,<1
+pypdf>=7.1,<8
+python-docx>=1.2,<2
+sqlite-vec>=0.1.6
+sentence-transformers>=3.0
+mcp>=1.0

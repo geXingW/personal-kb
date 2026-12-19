@@ -1,0 +1,21 @@
+# 保持构建上下文最小化，避免本地数据库/依赖混入镜像
+.git
+.idea
+.vscode
+.venv
+venv
+.pytest_cache
+**/__pycache__
+**/*.pyc
+tests/
+# docs/ 下仅运维脚本 docs/scripts/ 需进镜像（Dockerfile COPY 到 /app/scripts/），其余排除
+docs/*
+!docs/scripts/
+data/
+server/data/
+*.db
+*.db-wal
+*.db-shm
+web/node_modules/
+# web/dist 不排除：dist 已入库，直接以仓库内容构建镜像（不跑 npm build）的流程靠它提供前端；
+# 排除它会被 BuildKit 过滤导致镜像缺前端、部署后 / 回退跳 /docs。勿排除 web/src（本仓库 Dockerfile 阶段1 npm build 依赖）

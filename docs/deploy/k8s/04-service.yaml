@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: personalkb
+  namespace: personalkb
+  labels:
+    app: personalkb
+spec:
+  type: ClusterIP
+  selector:
+    app: personalkb
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

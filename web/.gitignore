@@ -1,0 +1,5 @@
+node_modules
+# dist 不忽略：前端产物随仓库入库，不装 Node.js 也能直接运行（后端托管 web/dist）；
+# 改了 web/ 源码务必重新 npm run build 并一起提交，否则运行的是旧前端
+*.local
+npm-debug.log*

@@ -1,0 +1,13 @@
+# SQLite 数据卷（数据库 + WAL 文件，全部持久化数据仅此一份）
+# storageClassName 不指定则用集群默认 StorageClass；需要指定时自行补充
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: personalkb-data
+  namespace: personalkb
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
