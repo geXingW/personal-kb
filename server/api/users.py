@@ -1,8 +1,8 @@
-"""用户搜索 HTTP 编排层：仅本系统注册用户，字段白名单（username/display_name/post）。
+"""用户搜索 HTTP 编排层：仅本系统账号，字段白名单（username/display_name/post）。
 
-搜索范围就是 users 表（钉钉自动建号同样落库）；keyword 对工号与姓名做
+搜索范围就是 users 表；keyword 对用户名与姓名做
 模糊匹配（SQLite LIKE 对 ASCII 大小写不敏感，与 username 列 NOCASE 一致），
-排除已禁用账号，按工号排序。业务简单，查询直接在本层完成（风格对齐 auth.py）。
+排除已禁用账号，按用户名排序。业务简单，查询直接在本层完成（风格对齐 auth.py）。
 """
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import and_, func, or_

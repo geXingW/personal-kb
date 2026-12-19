@@ -1,6 +1,6 @@
 <script setup>
 /* 个人中心（#scr-me）：me-grid 双列（≤1100 单列，base.css 已处理）
-   - 顶部身份卡（只读：姓名 + 工号）
+   - 顶部身份卡（只读：姓名 + 用户名）
    - 成长摘要 hero（getGrowth：等级徽章 / 知识分 / 进度 / 勋章解锁数 / 入口按钮）
    - API 密钥卡（KeyGenModal 新建 + 吊销 confirmDanger）
    - MCP 接入指南卡（3 meta 格 + 10 个 kb_* 工具 chip + 三客户端 vtabs 配置 CodeBlock）
@@ -185,13 +185,13 @@ const CHAT_DEMO = [
     </div>
 
     <div class="me-grid">
-      <!-- 身份卡：只读，仅姓名与工号 -->
+      <!-- 身份卡：只读，仅姓名与用户名 -->
       <div class="card card-pad span2 identity">
         <div class="avatar id-avatar">{{ avatarChar }}</div>
         <div>
           <b class="id-name">{{ auth.displayName || '—' }}</b>
           <div class="id-no">
-            <span class="id-label">工号</span>
+            <span class="id-label">用户名</span>
             <span class="mono">{{ auth.user?.username || '—' }}</span>
           </div>
         </div>

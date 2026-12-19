@@ -251,11 +251,11 @@ def dissolve(session: Session, uid: int, project_id: int) -> None:
 
 
 def add_members(session: Session, uid: int, project_id: int, usernames: list[str]) -> int:
-    """批量拉人（仅 owner）：已在项目或工号=owner 的跳过（幂等）；
-    任一工号不存在 → 400 user_not_found 且全部不加入。返回实际新增数。"""
+    """批量拉人（仅 owner）：已在项目或用户名=owner 的跳过（幂等）；
+    任一用户名不存在 → 400 user_not_found 且全部不加入。返回实际新增数。"""
     project = _require_owner(session, uid, project_id)
 
-    uniq: list[str] = []  # 去重（工号列 NOCASE，比较口径一致）
+    uniq: list[str] = []  # 去重（username 列 NOCASE，比较口径一致）
     seen: set[str] = set()
     for raw in usernames:
         name = (raw or "").strip()
@@ -267,7 +267,7 @@ def add_members(session: Session, uid: int, project_id: int, usernames: list[str
     for name in uniq:  # 先全部解析，任一不存在即整体失败（事务内无写入）
         user = session.exec(select(User).where(User.username == name)).first()
         if user is None:
-            raise DomainError(400, "user_not_found", f"工号不存在: {name}")
+            raise DomainError(400, "user_not_found", f"用户名不存在: {name}")
         users.append(user)
 
     added_names: list[str] = []

@@ -56,7 +56,7 @@ python -m venv .venv                                    # Python 3.12
 .venv/Scripts/python -X utf8 docs/scripts/seed.py            # 加 --reset 清空重建
 ```
 
-> 演示数据仅供本地体验：`seed.py` 预置的演示账号可以**免密登录**（其中张三是管理员），请勿在对外公开的实例上运行。演示库里另有一把内置演示密钥（属于张三，运行 seed 时会打印明文），可直接用于体验 MCP。
+> **登录方式（请先了解）**：本版本不内置账号体系——没有注册、密码登录和第三方登录，唯一的登录入口是 `seed.py` 预置的 6 个**演示账号**（免密，其中张三是管理员）。也就是说，凡能访问到页面的人都能以演示身份进入：请只在本机或可信内网运行，**不要把实例暴露到公网**；需要自有账号体系时，可在 `server/api/auth.py` 的登录通道上自行接入。演示库里另有一把内置演示密钥（属于张三，运行 seed 时会打印明文），可直接用于体验 MCP。
 
 ### 2. 前端（可选）
 
@@ -71,7 +71,7 @@ npm run build        # 构建产物 web/dist 由后端直接托管（构建后�
 
 ### 3. Agent 接入 MCP
 
-1. Web 端登录（演示账号一键登录；钉钉扫码为可选功能）→ **个人中心** 创建 API Key（`kb_sk_` 前缀，明文仅显示一次）；
+1. Web 端登录（演示账号一键登录）→ **个人中心** 创建 API Key（`kb_sk_` 前缀，明文仅显示一次）；
 2. Agent 客户端配置：
 
 ```json
@@ -124,7 +124,7 @@ docker run -d --name personalkb \
   personalkb:0.1.0
 ```
 
-配置全部走环境变量（见下节），无配置文件需挂载；K8s 部署清单见 [docs/DEPLOY_K8S.md](docs/DEPLOY_K8S.md)。钉钉扫码登录是可选功能：设置 `KB_DINGTALK_CLIENT_ID` / `KB_DINGTALK_CLIENT_SECRET`（企业内部应用凭证）后启用，未设置时登录页只有演示账号——工号即用户名，未匹配自动建号（member），回调域名为本站 `/login`。
+配置全部走环境变量（见下节），无配置文件需挂载；K8s 部署清单见 [docs/DEPLOY_K8S.md](docs/DEPLOY_K8S.md)。
 
 ## 配置（环境变量）
 
@@ -134,7 +134,6 @@ docker run -d --name personalkb \
 | `KB_JWT_SECRET` | 进程内随机 | JWT 签名密钥；**长期运行必须显式设置**，否则重启后 token 全失效 |
 | `KB_JWT_EXPIRE_HOURS` | `24` | JWT 有效期 |
 | `KB_BCRYPT_ROUNDS` | `12` | 占位密码哈希轮数（密码登录已下线；测试可调低提速） |
-| `KB_DINGTALK_CLIENT_ID` / `KB_DINGTALK_CLIENT_SECRET` | 空 | 钉钉扫码登录（可选）：两项都设置才启用；凭证不要写进代码或提交到仓库 |
 | `KB_CORS_ORIGINS` | `http://localhost:5173,…` | CORS 白名单，逗号分隔 |
 | `KB_HOST` / `KB_PORT` | `127.0.0.1` / `8000` | `python app.py` 入口使用，默认只监听本机；uvicorn CLI 用 `--host/--port`。部署到服务器或容器须设 `KB_HOST=0.0.0.0`（同时让 MCP 放行经域名 / 内网 IP 的请求） |
 | `KB_EMBED_MODEL` | 优先 `build-assets/models/bge-small-zh-v1.5`（未预置时 `BAAI/bge-small-zh-v1.5`） | 嵌入模型（切换维度需重建索引） |
@@ -144,7 +143,7 @@ docker run -d --name personalkb \
 ## 测试与维护脚本
 
 ```bash
-.venv/Scripts/python -m pytest -q                        # 264 例单元测试（临时库，互不影响）
+.venv/Scripts/python -m pytest -q                        # 249 例单元测试（临时库，互不影响）
 .venv/Scripts/python -m uvicorn app:app --port 8321 &
 .venv/Scripts/python -X utf8 docs/scripts/smoke.py http://127.0.0.1:8321    # 真实进程冒烟
 .venv/Scripts/python -X utf8 docs/scripts/rebuild_index.py    # 模型/维度变更后全量重建检索索引
@@ -157,10 +156,10 @@ docker run -d --name personalkb \
 ├─ server/                # FastAPI 单体（REST + MCP 同进程）
 │  ├─ api/                # REST 路由：auth / keys / documents / search / stats / projects / growth / users
 │  ├─ mcp_server/         # MCP 工具定义、API Key 认证中间件、Streamable HTTP 传输
-│  ├─ services/           # 文档 / 项目 / 分块 / 嵌入 / 混合检索 / 成长 / 统计 / 安全 / 事件埋点 / 钉钉
+│  ├─ services/           # 文档 / 项目 / 分块 / 嵌入 / 混合检索 / 成长 / 统计 / 安全 / 事件埋点
 │  └─ db/                 # SQLModel 表模型 + engine（WAL、外键 PRAGMA）
 ├─ web/                   # Vue3 SPA（views：登录 / 检索 / 我的知识库 / 文档编辑 / 团队共享 / 项目协作 / 统计 / 看板 / 个人中心 / 知识农场）
-├─ tests/                 # pytest（15 个文件）：auth / dingtalk / keys / documents / upload / search / stats / mcp / projects / likes / growth / users / health / db
+├─ tests/                 # pytest（14 个文件）：auth / keys / documents / upload / search / stats / mcp / projects / likes / growth / users / health / db
 └─ docs/                  # DESIGN.md（设计）/ DEPLOY_K8S.md（部署）/ deploy/k8s（部署清单）/ scripts（fetch_model / seed / smoke / rebuild_index）
 ```
 
@@ -173,7 +172,7 @@ docker run -d --name personalkb \
 | D4 | MCP Server + 10 个工具 | ✅ |
 | D5 | Web UI 全页面 | ✅ |
 | D6 | 文件上传解析 + 统计看板 | ✅ |
-| D7 | 联调与部署：K8s 部署套件、/api/health、钉钉扫码登录 | 🚧 进行中 |
+| D7 | 联调与部署：K8s 部署套件、/api/health | 🚧 进行中 |
 | 增量 | 项目协作 / 项目分享 / 点赞 / 用户搜索；成长体系（知识分 / 7 级 / 17 枚勋章）；演示账号可切换 | ✅ |
 
 更多设计细节（需求决策记录、数据模型、错误码约定、安全设计）见 [docs/DESIGN.md](docs/DESIGN.md)；服务端细节见 [server/README.md](server/README.md)。

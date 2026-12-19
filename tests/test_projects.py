@@ -180,7 +180,7 @@ class TestMembers:
         pid = _create_project(client, auth_a)["id"]
         assert _add_members(client, auth_a, pid, ["bob"]) == {"added": 1}
         assert _add_members(client, auth_a, pid, ["bob"]) == {"added": 0}  # 重复拉人幂等
-        assert _add_members(client, auth_a, pid, ["alice"]) == {"added": 0}  # 工号=owner 跳过
+        assert _add_members(client, auth_a, pid, ["alice"]) == {"added": 0}  # 用户名=owner 跳过
         assert _add_members(client, auth_a, pid, ["BOB"]) == {"added": 0}  # NOCASE 去重
         detail = client.get(f"/api/projects/{pid}", headers=auth_a).json()
         assert len(detail["members"]) == 2

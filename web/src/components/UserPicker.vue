@@ -7,11 +7,11 @@ import { searchUsers } from '../api/users'
 
 const props = defineProps({
   modelValue: { type: Array, default: () => [] },
-  placeholder: { type: String, default: '输入姓名 / 工号搜索成员' }
+  placeholder: { type: String, default: '输入姓名 / 用户名搜索成员' }
 })
 const emit = defineEmits(['update:modelValue'])
 
-const options = ref([]) // [{ value: username, label: '姓名（工号）· 岗位' }]
+const options = ref([]) // [{ value: username, label: '姓名（用户名）· 岗位' }]
 const loading = ref(false)
 const inner = ref([]) // label-in-value：[{ value: username, label }]
 const labelCache = new Map()

@@ -110,8 +110,6 @@ docker push registry.example.com/personalkb/personalkb:0.1.0
 | `docs/deploy/k8s/05-ingress.yaml` | `host:` | 实际域名（DNS 需指向集群入口） |
 | `docs/deploy/k8s/01-secret.yaml` | `KB_JWT_SECRET` | `openssl rand -hex 32` 生成；**不设则 Pod 重启后所有用户登录态失效**（数据不受影响） |
 
-钉钉扫码登录是可选功能，默认关闭：需要时在 `01-secret.yaml` 里补上 `KB_DINGTALK_CLIENT_ID` / `KB_DINGTALK_CLIENT_SECRET`（Deployment 通过 `envFrom` 整体注入），并在钉钉开放平台完成 §6 末尾所列设置。
-
 ### 5.2 部署与暴露
 
 ```bash
@@ -121,6 +119,7 @@ kubectl -n personalkb rollout status deploy/personalkb
 
 - 默认走 ingress-nginx。集群没有 Ingress 时，可把 `04-service.yaml` 改为 `type: NodePort`（或 LoadBalancer）直暴露 8000 端口，Ingress 的三条注解（超时/缓冲/上传体积）在直连场景不需要。
 - Ingress 注解**不可删**：MCP 走 SSE 长连接（超时/缓冲），文件上传上限 10MB（body-size）。TLS 配置见 `05-ingress.yaml` 内注释。
+- **访问控制**：本版本只有演示账号登录（免密，见根 `README.md`「登录方式」），通过 Ingress 对外暴露前请加一层访问控制（内网限制 / 基本认证 / VPN），不要直接暴露到公网。
 
 ### 5.3 部署后验证（按序执行）
 
@@ -141,10 +140,7 @@ curl http://kb.example.com/api/health
 kubectl -n personalkb logs deploy/personalkb | grep "嵌入模型加载失败"
 # 正常应无输出
 
-# 3) Web 页面：浏览器打开 http://kb.example.com，一键登录演示账号（配置了钉钉凭证后另有钉钉扫码）、新建文档、执行一次检索
-#    钉钉入口是否出现由下面的配置接口决定（未配置凭证时 enabled=false，属正常）：
-curl -s http://kb.example.com/api/auth/dingtalk/config
-# → {"enabled":false,"client_id":""}（未配置钉钉）或 {"enabled":true,"client_id":"ding..."}（已配置）
+# 3) Web 页面：浏览器打开 http://kb.example.com，一键登录演示账号、新建文档、执行一次检索
 
 # 4) Agent 接入（MCP）：Web「个人中心」创建 API Key（kb_sk_ 前缀），配置
 #    url: http://kb.example.com/mcp，header: Authorization: Bearer kb_sk_xxx
@@ -171,19 +167,11 @@ kubectl -n personalkb exec deploy/personalkb -- python -X utf8 scripts/seed.py
 | `KB_DB_PATH` | `/app/data/personalkb.db` | **不要改**，即 PVC 挂载点 |
 | `KB_HOST` / `KB_PORT` | `0.0.0.0` / `8000`（镜像 Dockerfile 里设的） | **不要删**。代码默认 `127.0.0.1` 只监听回环；设成 `0.0.0.0` 既是绑定到容器网卡，也让 MCP 放行经域名 / 内网 IP 的请求 |
 | `KB_JWT_SECRET` | 无（必设） | JWT 签名密钥 |
-| `KB_DINGTALK_CLIENT_ID` / `KB_DINGTALK_CLIENT_SECRET` | 空 | 钉钉扫码登录（可选）：两项都设置才启用；建议放 Secret，不要写进代码或提交到仓库 |
 | `KB_JWT_EXPIRE_HOURS` | `24` | 登录态有效期 |
 | `KB_CORS_ORIGINS` | `http://localhost:5173,...` | 前端由本服务同源托管，**通常无需设置**；仅独立域名的前端跨域调用时配置 |
 | `KB_BCRYPT_ROUNDS` | `12` | 密码哈希轮数，不建议动 |
 | `KB_EMBED_BACKEND` | `auto` | `off`=禁用语义检索。**不要设**，见 §9 |
 | `KB_EMBED_MODEL` / `KB_EMBED_DIM` | 容器内为本地路径 `/app/models/bge-small-zh-v1.5` / 512 | 镜像只预置了该模型；更换需改 `fetch_model.py` 默认模型重跑预下载、重建镜像并重建索引（见 §7.4） |
-
-**钉钉扫码登录（可选）**：通过环境变量 `KB_DINGTALK_CLIENT_ID` / `KB_DINGTALK_CLIENT_SECRET` 提供企业内部应用凭证，两项齐全才启用；未配置时登录页只有演示账号入口。凭证只放环境变量 / Secret，不要写进代码或提交到仓库。启用后须在钉钉开放平台完成：
-
-1. 回调域名配为 Ingress 域名（回跳 `<域名>/login`；localhost 钉钉后台通常不放行，联调用测试域名）；
-2. 开通代码调用的两个接口权限（`contact/users/me`、`topapi/user/getbyunionid`）；
-3. 服务器出口 IP 白名单放行集群出口 IP（否则换工号一步被拒）；
-4. Pod 出口可访问 `api.dingtalk.com` / `oapi.dingtalk.com`。
 
 ## 7. 日常运维
 
@@ -247,8 +235,6 @@ kubectl -n personalkb logs -f deploy/personalkb --tail=200
 | 上传文件报 413 | Ingress 默认 body 上限 1m | 同上，`proxy-body-size: 16m` |
 | Pod 起不来，日志 `attempt to write a readonly database` 或 permission denied | PVC 对 uid 1000 不可写 | 确认 Pod securityContext 含 `fsGroup: 1000`（清单已带） |
 | 重启后所有用户掉线重新登录 | `KB_JWT_SECRET` 未设置（用了进程随机值） | 在 Secret 里补上固定值并重新部署 |
-| 登录页没有钉钉扫码入口，只有「一键进入演示」 | 未配置 `KB_DINGTALK_CLIENT_ID` / `KB_DINGTALK_CLIENT_SECRET`（默认即如此），或页面拉取 `/api/auth/dingtalk/config` 失败 | 不需要钉钉登录可忽略；需要则在 Secret 里补上两个变量后重新部署，`curl <域名>/api/auth/dingtalk/config` 应返回 `enabled:true` |
-| 扫码后提示「钉钉接口调用失败」，钉钉返回信息提到 IP 不在白名单 | 应用的服务器出口 IP 白名单未放行集群出口 IP | 钉钉开放平台该应用的「安全设置 → 服务器出口 IP」加入集群出口 IP（或清空白名单） |
 | 想扩容副本抗并发 | — | **不可以**。SQLite 单写者，多副本 = 数据损坏。该服务为单团队知识库，单体 + 单副本（1 核 2Gi）支撑几十人量级使用没有压力 |
 
 ## 9. 部署约束说明（为什么是单副本）

@@ -1,21 +1,18 @@
 <script setup>
 /* 登录页（原型 #scr-login）：左品牌绿渐变区 + 右登录卡。
-   钉钉跳转/回调逻辑自 v1 原样移植：sessionStorage state 防 CSRF + route.query.authCode 换 token。
-   演示 pane 优先（默认标签），可在一组演示身份间切换后一键进入。 */
-import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+   演示 pane 可在一组演示身份间切换后一键进入。 */
+import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { demoLogin, getDemoAccounts, getDingtalkConfig, dingtalkLogin } from '../api/auth'
+import { demoLogin, getDemoAccounts } from '../api/auth'
 import { useAuthStore } from '../stores/auth'
 import Icon from '../components/Icon.vue'
 import logoUrl from '../assets/kb-logo.png'
 
 const router = useRouter()
-const route = useRoute()
 const auth = useAuthStore()
 
 const demoLoading = ref(false)
-const activeTab = ref('demo') // demo | ding；默认落在演示 pane，钉钉未启用时仅展示演示 pane
 
 // ---- 演示身份选择（登录前只出现演示账号的姓名与岗位，不含头像 / 身份卡）----
 const demoAccounts = ref([]) // [{username, display_name, post, role}]；为空时不渲染胶囊
@@ -34,73 +31,7 @@ async function loadDemoAccounts() {
   }
 }
 
-// ---- 钉钉扫码登录（未配置时后端返回 enabled=false，入口直接隐藏）----
-const DINGTALK_STATE_KEY = 'kb_dingtalk_state'
-const dingtalkEnabled = ref(false)
-const dingtalkClientId = ref('')
-const dingtalkLoading = ref(false)
-
-const dingPaneOn = computed(() => dingtalkEnabled.value && activeTab.value === 'ding')
-const demoPaneOn = computed(() => !dingtalkEnabled.value || activeTab.value === 'demo')
-
-function randomState() {
-  if (window.crypto?.randomUUID) return window.crypto.randomUUID()
-  const bytes = new Uint8Array(16)
-  window.crypto?.getRandomValues(bytes)
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-/* 真实跳转语义附在扫码区：点击二维码区域即发起钉钉 OAuth */
-function goDingtalk() {
-  if (dingtalkLoading.value) return
-  // state 存 sessionStorage：回调时校验，防串号/CSRF（authCode 本身一次性）
-  const state = randomState()
-  sessionStorage.setItem(DINGTALK_STATE_KEY, state)
-  const redirectUri = encodeURIComponent(`${window.location.origin}/login`)
-  window.location.href =
-    `https://login.dingtalk.com/oauth2/auth?redirect_uri=${redirectUri}` +
-    `&client_id=${dingtalkClientId.value}&response_type=code&scope=openid` +
-    `&state=${state}&prompt=consent`
-}
-
-async function handleDingtalkCallback() {
-  const authCode = route.query.authCode
-  if (!authCode) return
-  const saved = sessionStorage.getItem(DINGTALK_STATE_KEY)
-  sessionStorage.removeItem(DINGTALK_STATE_KEY)
-  if (!saved || route.query.state !== saved) {
-    router.replace({ query: {} })
-    message.error('登录状态校验失败，请重新扫码')
-    return
-  }
-  dingtalkLoading.value = true
-  try {
-    const data = await dingtalkLogin(String(authCode))
-    auth.setAuth(data.token, data.user)
-    message.success(`欢迎回来，${auth.displayName}`)
-    router.push('/search')
-  } catch (e) {
-    /* 错误已由拦截器统一 toast；清掉 query 让用户可重试或改用演示账号 */
-    router.replace({ query: {} })
-  } finally {
-    dingtalkLoading.value = false
-  }
-}
-
-onMounted(async () => {
-  // 从钉钉授权页回跳时回到钉钉 pane：默认标签已是演示账号，不切回去的话
-  // 授权失败后用户看不到入口，得手动切标签才能重试
-  if (route.query.authCode) activeTab.value = 'ding'
-  loadDemoAccounts() // 与钉钉配置并行，不阻塞回调处理
-  try {
-    const cfg = await getDingtalkConfig()
-    dingtalkEnabled.value = !!cfg.enabled
-    dingtalkClientId.value = cfg.client_id || ''
-  } catch {
-    /* 拉取失败不展示入口，不影响演示账号登录 */
-  }
-  handleDingtalkCallback()
-})
+onMounted(loadDemoAccounts)
 
 async function handleDemoLogin() {
   if (demoLoading.value) return
@@ -153,17 +84,12 @@ async function handleDemoLogin() {
       <div class="login-card">
         <div class="lc-head">
           <h1>欢迎使用 PersonalKB</h1>
-          <div class="sub">选择一种方式登录，开始你的知识管理</div>
-        </div>
-
-        <div v-if="dingtalkEnabled" class="lc-tabs">
-          <button class="lc-tab" :class="{ on: activeTab === 'demo' }" @click="activeTab = 'demo'">演示账号</button>
-          <button class="lc-tab" :class="{ on: activeTab === 'ding' }" @click="activeTab = 'ding'">钉钉扫码</button>
+          <div class="sub">选择一个演示身份，开始你的知识管理</div>
         </div>
 
         <!-- 演示 pane：登录前只出现演示账号的姓名与岗位（演示身份选择器是用户同意的例外，范围仅限于此，
              没有头像 / 身份卡）。胶囊数据来自 GET /auth/demo/accounts，失败则不渲染、按默认账号登录 -->
-        <div class="lc-pane" :class="{ on: demoPaneOn }">
+        <div class="lc-pane on">
           <div class="lc-demo">
             <p>演示模式已预置示例文档与检索数据，无需注册即可体验全部功能</p>
             <div v-if="demoAccounts.length" class="lc-pick">
@@ -192,44 +118,6 @@ async function handleDemoLogin() {
           </button>
         </div>
 
-        <!-- 钉钉 pane：点击二维码区域发起真实 OAuth 跳转（授权页由钉钉展示真实二维码） -->
-        <div v-if="dingtalkEnabled" class="lc-pane" :class="{ on: dingPaneOn }">
-          <div class="lc-qr qr-click" :title="dingtalkLoading ? '登录确认中…' : '点击扫码区发起钉钉授权'" @click="goDingtalk">
-            <div class="qr-frame" :class="{ busy: dingtalkLoading }">
-              <svg viewBox="0 0 29 29" shape-rendering="crispEdges" fill="#1B221C">
-                <rect x="0" y="0" width="7" height="7" /><rect x="1" y="1" width="5" height="5" fill="#fff" /><rect x="2" y="2" width="3" height="3" />
-                <rect x="22" y="0" width="7" height="7" /><rect x="23" y="1" width="5" height="5" fill="#fff" /><rect x="24" y="2" width="3" height="3" />
-                <rect x="0" y="22" width="7" height="7" /><rect x="1" y="23" width="5" height="5" fill="#fff" /><rect x="2" y="24" width="3" height="3" />
-                <rect x="9" y="0" width="1" height="1" /><rect x="12" y="1" width="2" height="1" /><rect x="16" y="0" width="1" height="2" />
-                <rect x="10" y="2" width="1" height="2" /><rect x="13" y="3" width="1" height="1" /><rect x="17" y="3" width="2" height="1" />
-                <rect x="9" y="5" width="2" height="1" /><rect x="14" y="5" width="1" height="2" /><rect x="18" y="6" width="1" height="1" />
-                <rect x="0" y="9" width="2" height="1" /><rect x="3" y="10" width="1" height="2" /><rect x="5" y="9" width="1" height="1" />
-                <rect x="7" y="11" width="2" height="1" /><rect x="10" y="9" width="1" height="3" /><rect x="12" y="10" width="2" height="2" />
-                <rect x="15" y="9" width="1" height="1" /><rect x="17" y="10" width="2" height="2" /><rect x="20" y="9" width="1" height="1" />
-                <rect x="23" y="10" width="2" height="1" /><rect x="26" y="9" width="1" height="2" /><rect x="28" y="10" width="1" height="1" />
-                <rect x="1" y="13" width="1" height="2" /><rect x="4" y="14" width="2" height="1" /><rect x="7" y="13" width="1" height="1" />
-                <rect x="9" y="14" width="1" height="2" /><rect x="11" y="13" width="2" height="1" /><rect x="14" y="14" width="1" height="1" />
-                <rect x="16" y="13" width="1" height="2" /><rect x="19" y="14" width="2" height="1" /><rect x="22" y="13" width="1" height="1" />
-                <rect x="25" y="14" width="2" height="1" /><rect x="0" y="16" width="1" height="1" /><rect x="3" y="17" width="1" height="1" />
-                <rect x="6" y="16" width="2" height="1" /><rect x="10" y="17" width="1" height="1" /><rect x="13" y="16" width="1" height="2" />
-                <rect x="15" y="17" width="2" height="1" /><rect x="18" y="16" width="1" height="1" /><rect x="21" y="17" width="1" height="1" />
-                <rect x="24" y="16" width="2" height="1" /><rect x="27" y="17" width="1" height="1" />
-                <rect x="9" y="20" width="1" height="1" /><rect x="11" y="21" width="2" height="1" /><rect x="15" y="20" width="1" height="1" />
-                <rect x="17" y="21" width="1" height="2" /><rect x="20" y="20" width="2" height="1" /><rect x="24" y="21" width="1" height="1" />
-                <rect x="9" y="24" width="2" height="1" /><rect x="12" y="25" width="1" height="2" /><rect x="14" y="24" width="1" height="1" />
-                <rect x="16" y="25" width="2" height="1" /><rect x="19" y="24" width="1" height="1" /><rect x="22" y="25" width="1" height="1" />
-                <rect x="25" y="24" width="1" height="2" /><rect x="27" y="26" width="1" height="1" />
-              </svg>
-            </div>
-            <div class="qr-info">
-              <h4>钉钉扫码登录</h4>
-              <p>点击此区域打开钉钉授权页 → 手机钉钉扫码<br />确认后自动登录，首次扫码自动创建账号</p>
-              <span v-if="dingtalkLoading" class="qr-brand"><Icon name="clock" :size="12" />扫码确认中，请稍候…</span>
-              <span v-else class="qr-brand"><Icon name="check" :size="12" />企业内部应用 · 点击二维码开始</span>
-            </div>
-          </div>
-        </div>
-
         <div class="login-foot">PersonalKB · 个人与团队知识库</div>
       </div>
     </div>
@@ -237,19 +125,6 @@ async function handleDemoLogin() {
 </template>
 
 <style scoped>
-/* 扫码区整体可点击发起授权 */
-.qr-click {
-  cursor: pointer;
-  transition: border-color 0.16s, box-shadow 0.16s;
-}
-.qr-click:hover {
-  border-color: var(--p400);
-  box-shadow: var(--shadow-2);
-}
-.qr-frame.busy {
-  opacity: 0.55;
-}
-
 /* 演示身份胶囊（单选）：选中态只换配色、不改字重，切换时胶囊宽度不变，不会引起跳动 */
 .lc-pick {
   margin-top: 14px;

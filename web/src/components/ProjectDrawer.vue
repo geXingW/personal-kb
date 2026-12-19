@@ -316,7 +316,7 @@ function docSharedAt(d) {
           <div class="card" style="margin-bottom: 14px">
             <div class="toolbar">
               <div style="flex: 1; min-width: 220px; max-width: 420px">
-                <UserPicker v-model="picked" placeholder="输入姓名 / 工号搜索成员" />
+                <UserPicker v-model="picked" placeholder="输入姓名 / 用户名搜索成员" />
               </div>
               <button class="btn sm primary" :disabled="addingMembers" @click="onAddMembers">
                 <Icon name="plus" :size="13" />{{ addingMembers ? '添加中…' : '添加成员' }}

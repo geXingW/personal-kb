@@ -11,13 +11,3 @@ export function demoLogin(username) {
 export function getDemoAccounts() {
   return client.get('/auth/demo/accounts').then((r) => r.data)
 }
-
-/** GET /auth/dingtalk/config -> {enabled, client_id}（前端据此显隐钉钉登录入口） */
-export function getDingtalkConfig() {
-  return client.get('/auth/dingtalk/config').then((r) => r.data)
-}
-
-/** POST /auth/dingtalk/login -> {token, user}（authCode 换工号登录/自动建号） */
-export function dingtalkLogin(authCode) {
-  return client.post('/auth/dingtalk/login', { auth_code: authCode }).then((r) => r.data)
-}

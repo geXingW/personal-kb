@@ -20,12 +20,6 @@ class Settings:
         # bcrypt（测试可通过环境变量调低轮数加速）
         self.bcrypt_rounds = int(os.environ.get("KB_BCRYPT_ROUNDS", "12"))
 
-        # 钉钉扫码登录（可选）：配置了企业内部应用凭证才启用，未配置时登录入口自动隐藏。
-        # client_id 非机密（本就出现在浏览器跳转 URL 中）；client_secret 仅服务端换证使用——
-        # 只从环境变量读取，不要写进代码、不要提交进仓库
-        self.dingtalk_client_id = os.environ.get("KB_DINGTALK_CLIENT_ID", "")
-        self.dingtalk_client_secret = os.environ.get("KB_DINGTALK_CLIENT_SECRET", "")
-
         # CORS 白名单（逗号分隔；Web 前端 Vite 开发服务器默认端口）
         self.cors_origins = [
             o.strip()

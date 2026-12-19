@@ -19,7 +19,7 @@ class UserSpec:
     role: str
     registered_days_ago: int  # 150~400 天前注册
     night_ok: bool  # 是否允许凌晨 0~5 点的沉淀 / 检索事件（月下耕耘）
-    login_via: str  # login 事件 detail.via：demo / dingtalk
+    login_via: str  # login 事件 detail.via（本版本只有演示通道，恒为 demo）
     weekday_searches: float  # 工作日日均检索次数（周末约 0.4 倍）
     today_searches: int  # 「今天」的检索次数（固定，保证今日面板有数）
     run7: int | None = None  # 连续 7 天沉淀的起始日（天前）；None 表示不安排
@@ -27,11 +27,11 @@ class UserSpec:
 
 USERS: list[UserSpec] = [
     UserSpec("zhangsan", "张三", "项目经理", "admin", 380, True, "demo", 11.0, 6),
-    UserSpec("lisi", "李四", "前端工程师", "member", 330, True, "dingtalk", 7.0, 5, run7=12),
-    UserSpec("wangwu", "王五", "后端工程师", "member", 300, False, "dingtalk", 5.5, 4, run7=15),
-    UserSpec("zhaoliu", "赵六", "数据分析师", "member", 240, True, "dingtalk", 5.5, 3, run7=9),
-    UserSpec("sunqi", "孙七", "测试工程师", "member", 190, False, "dingtalk", 5.0, 2, run7=18),
-    UserSpec("zhouba", "周八", "运维工程师", "member", 150, False, "dingtalk", 2.5, 1),
+    UserSpec("lisi", "李四", "前端工程师", "member", 330, True, "demo", 7.0, 5, run7=12),
+    UserSpec("wangwu", "王五", "后端工程师", "member", 300, False, "demo", 5.5, 4, run7=15),
+    UserSpec("zhaoliu", "赵六", "数据分析师", "member", 240, True, "demo", 5.5, 3, run7=9),
+    UserSpec("sunqi", "孙七", "测试工程师", "member", 190, False, "demo", 5.0, 2, run7=18),
+    UserSpec("zhouba", "周八", "运维工程师", "member", 150, False, "demo", 2.5, 1),
 ]
 USER_BY_NAME = {u.username: u for u in USERS}
 

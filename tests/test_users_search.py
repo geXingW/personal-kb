@@ -19,7 +19,7 @@ class TestUsersSearch:
         assert r.status_code == 200, r.text
         body = r.json()
         assert body["total"] == 2
-        assert [i["username"] for i in body["items"]] == ["emp1001", "emp1002"]  # 按工号排序
+        assert [i["username"] for i in body["items"]] == ["emp1001", "emp1002"]  # 按用户名排序
         r = client.get("/api/users/search", params={"keyword": "EMP10"}, headers=auth_a)
         assert r.json()["total"] == 2  # NOCASE：大小写不敏感
 
